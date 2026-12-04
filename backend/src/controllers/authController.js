@@ -12,7 +12,6 @@ const generateToken = (user) =>
  */
 const register = async (req, res) => {
     try {
-        console.log('Body recibido:', req.body)
         const { email, password, firstName, lastName, phone, role } = req.body;
 
         if (!email || !password || !firstName || !lastName)
@@ -20,6 +19,9 @@ const register = async (req, res) => {
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
             return res.status(400).json({ error: 'Formato de email inválido'});
+
+        if (role && !['customer', 'restaurant_owner'].includes(role))
+            return res.status(400).json({ error: 'Rol inválido' });
 
         if (password.length < 8)
             return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres'});

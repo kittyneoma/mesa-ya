@@ -24,6 +24,10 @@ const create = async (req, res) => {
 
 const update = async (req, res) => {
   try {
+    const existing = await Table.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Mesa no encontrada' });
+    if (!(await Restaurant.isOwner(existing.restaurant_id, req.user.id)))
+      return res.status(403).json({ error: 'No tienes permiso' });
     const table = await Table.update(req.params.id, req.body);
     res.json({ message: 'Mesa actualizada', table });
   } catch (err) {
@@ -33,6 +37,10 @@ const update = async (req, res) => {
 
 const remove = async (req, res) => {
   try {
+    const existing = await Table.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Mesa no encontrada' });
+    if (!(await Restaurant.isOwner(existing.restaurant_id, req.user.id)))
+      return res.status(403).json({ error: 'No tienes permiso' });
     await Table.delete(req.params.id);
     res.json({ message: 'Mesa eliminada' });
   } catch (err) {

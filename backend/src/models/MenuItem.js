@@ -9,6 +9,11 @@ class MenuItem {
     return rows;
   }
 
+  static async findById(id) {
+    const { rows } = await pool.query('SELECT * FROM menu_items WHERE id = $1', [id]);
+    return rows[0];
+  }
+
   static async findCategories(restaurantId) {
     const { rows } = await pool.query(
       'SELECT DISTINCT category FROM menu_items WHERE restaurant_id=$1 AND is_available=true ORDER BY category',

@@ -4,7 +4,7 @@ const Restaurant = require('../models/Restaurant');
 const getByRestaurant = async (req, res) => {
     try {
         const items = await MenuItem.findByRestaurant(req.params.restaurantId)
-        res.json({ count: items.lenght, menuItems: items });
+        res.json({ count: items.length, menuItems: items });
     } catch (err) {
         res.status(500).json({ error: 'Error al obtener menú' });
     }
@@ -33,6 +33,10 @@ const create = async (req, res) => {
 
 const update = async (req, res) => {
     try {
+        const existing = await MenuItem.findById(req.params.id);
+        if (!existing) return res.status(404).json({ error: 'Platillo no encontrado' });
+        if (!(await Restaurant.isOwner(existing.restaurant_id, req.user.id)))
+            return res.status(403).json({ error: 'No tienes permiso' });
         const item = await MenuItem.update(req.params.id, req.body);
         res.json({ message: 'Platillo actualizado', MenuItem: item });
     } catch (err) {
@@ -42,7 +46,11 @@ const update = async (req, res) => {
 
 const remove = async (req, res) => {
     try {
-        const item = await MenuItem.delete(req.params.id);
+        const existing = await MenuItem.findById(req.params.id);
+        if (!existing) return res.status(404).json({ error: 'Platillo no encontrado' });
+        if (!(await Restaurant.isOwner(existing.restaurant_id, req.user.id)))
+            return res.status(403).json({ error: 'No tienes permiso' });
+        await MenuItem.delete(req.params.id);
         res.json({ message: 'Platillo eliminado' });
     } catch (err) {
         res.status(500).json({ error: 'Error al eliminar platillo' });
