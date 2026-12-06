@@ -7,6 +7,7 @@ import RestaurantList from './pages/RestaurantList'
 import RestaurantDetail from './pages/RestaurantDetail'
 import MyReservations from './pages/MyReservations'
 import OwnerDashboard from './pages/OwnerDashboard'
+import Assistant from './pages/Assistant'
 
 // ruta protegida - redirige al login si no hay sesion
 const PrivateRoute = ({ children }) => {
@@ -32,6 +33,7 @@ function App() {
       <Route path="/register"          element={<Register />} />
       <Route path="/restaurants"       element={<RestaurantList />} />
       <Route path="/restaurants/:id"   element={<RestaurantDetail />} />
+      <Route path="/assistant"         element={<PrivateRoute><Assistant /></PrivateRoute>} />
       <Route path="/my-reservations"   element={<PrivateRoute><MyReservations /></PrivateRoute>} />
       <Route path="/owner/dashboard"   element={<OwnerRoute><OwnerDashboard /></OwnerRoute>} />
       <Route path="*"                  element={<Navigate to="/" />} />

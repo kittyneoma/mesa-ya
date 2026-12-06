@@ -20,6 +20,7 @@ export default function Navbar() {
             {user.role === 'restaurant_owner' && (
               <Link to="/owner/dashboard" className="navbar-link">Mi Restaurante</Link>
             )}
+            <Link to="/assistant" className="navbar-link">Asistente IA</Link>
             <Link to="/my-reservations" className="navbar-link">Mis Reservas</Link>
             <span className="navbar-link" style={{ color: '#f9f2e6', cursor: 'default' }}>Hola, {user.firstName}</span>
             <button onClick={() => { logout(); navigate('/') }}
