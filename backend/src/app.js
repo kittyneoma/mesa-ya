@@ -37,6 +37,15 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Demasiados intentos. Intenta de nuevo en 15 minutos.' },
 });
+
+// limite para el asistente de ia / cada llamada tiene costo
+app.use('/api/assistant', rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: process.env.NODE_ENV === 'test' ? 1000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Has usado demasiado el asistente. Intenta más tarde.' },
+}));
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 
@@ -62,6 +71,7 @@ app.use('/api/restaurants',  require('./routes/restaurantRoutes'));
 app.use('/api/tables',       require('./routes/tableRoutes'));
 app.use('/api/menu',         require('./routes/menuRoutes'));
 app.use('/api/reservations', require('./routes/reservationRoutes'));
+app.use('/api/assistant',    require('./routes/assistantRoutes'));
 
 // manejo de rutas no encontradas
 app.use((req, res) => {
