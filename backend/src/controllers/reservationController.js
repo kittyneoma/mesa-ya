@@ -61,9 +61,10 @@ const createReservation = async (req, res) => {
 
     let finalTableId = tableId;
     if (tableId) {
+      const table = await Table.findById(tableId);
+      if (!table) { return  res.status(404).json({ error: 'La mesa seleccionada no existe' }); }
       if (!(await Reservation.checkAvailability(tableId, reservationDate, reservationTime, endTime)))
         return res.status(400).json({ error: 'La mesa no está disponible en ese horario' });
-      const table = await Table.findById(tableId);
       if (table.capacity < partySize)
         return res.status(400).json({ error: `La mesa solo tiene capacidad para ${table.capacity} personas` });
     } else {

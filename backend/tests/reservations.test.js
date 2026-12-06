@@ -79,6 +79,7 @@ describe('POST /api/reservations', () => {
 
   test('rechaza una mesa ocupada en ese horario (evita dobles reservas)', async () => {
     Restaurant.findById.mockResolvedValue(restaurante);
+    Table.findById.mockResolvedValue({ id: 2, capacity: 4 });
     Reservation.checkAvailability.mockResolvedValue(false);
     const res = await crear({ ...valida, tableId: 2 });
     expect(res.status).toBe(400);
