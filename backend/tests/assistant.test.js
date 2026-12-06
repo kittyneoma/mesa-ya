@@ -12,6 +12,7 @@ const app = require('../src/app');
 const Restaurant = require('../src/models/Restaurant');
 const Reservation = require('../src/models/Reservation');
 const { sanitizeFilters } = require('../src/services/assistantService');
+const { reiniciarUso } = require('../src/services/usageCap');
 
 const auth = () => ({ Authorization: `Bearer ${jwt.sign({ id: 1, email: 'ana@correo.com' }, process.env.JWT_SECRET)}` });
 const abierto = { open: '08:00', close: '22:00', closed: false };
@@ -24,6 +25,10 @@ const buscar = (text) => request(app).post('/api/assistant/search').set(auth()).
 
 beforeEach(() => {
   jest.resetAllMocks();
+  reiniciarUso();
+  delete process.env.ASSISTANT_DAILY_LIMIT;
+  delete process.env.ASSISTANT_ANON_LIMIT;
+  delete process.env.ASSISTANT_USER_LIMIT;
   process.env.ANTHROPIC_API_KEY = 'clave-falsa-de-pruebas';
   global.fetch = jest.fn();
   Restaurant.findAll.mockResolvedValue([frida, sushi]);
@@ -31,10 +36,11 @@ beforeEach(() => {
 afterAll(() => { delete global.fetch; });
 
 describe('Acceso y validacion', () => {
-  test('exige sesion (evita gastar la API sin control)', async () => {
-    const res = await request(app).post('/api/assistant/search').send({ text: 'hola' });
-    expect(res.status).toBe(401);
-    expect(global.fetch).not.toHaveBeenCalled();
+  test('funciona sin sesión (el asistente es público)', async () => {
+    global.fetch.mockResolvedValue(respuestaIA({ cuisine: 'Mexicana' }));
+    const res = await request(app).post('/api/assistant/search').send({ text: 'comida mexicana' });
+    expect(res.status).toBe(200);
+    expect(res.body.results).toHaveLength(1);
   });
 
   test('rechaza un mensaje vacio', async () => {
@@ -157,5 +163,59 @@ describe('sanitizeFilters', () => {
   test('maneja entradas que no son objetos', () => {
     expect(sanitizeFilters(null).partySize).toBeNull();
     expect(sanitizeFilters('texto').cuisine).toBeNull();
+  });
+});
+describe('Uso público y control de costos', () => {
+  const sinSesion = (text, a = app) => request(a).post('/api/assistant/search').send({ text });
+  const appNueva = () => {
+    let nueva;
+    jest.isolateModules(() => { nueva = require('../src/app'); });
+    return nueva;
+  };
+
+  test('un token inválido no bloquea: se trata como visitante', async () => {
+    global.fetch.mockResolvedValue(respuestaIA({ cuisine: 'Mexicana' }));
+    const res = await request(app).post('/api/assistant/search').set('Authorization', 'Bearer token-basura').send({ text: 'mexicana' });
+    expect(res.status).toBe(200);
+  });
+
+  test('los visitantes tienen un límite por hora más estricto', async () => {
+    process.env.ASSISTANT_ANON_LIMIT = '2';
+    global.fetch.mockResolvedValue(respuestaIA({}));
+    const a = appNueva();
+    expect((await sinSesion('uno', a)).status).toBe(200);
+    expect((await sinSesion('dos', a)).status).toBe(200);
+    const tercero = await sinSesion('tres', a);
+    expect(tercero.status).toBe(429);
+    expect(tercero.body.error).toMatch(/inicia sesión/i);
+  });
+
+  test('los usuarios con sesión tienen un límite más alto', async () => {
+    process.env.ASSISTANT_ANON_LIMIT = '2';
+    process.env.ASSISTANT_USER_LIMIT = '5';
+    global.fetch.mockResolvedValue(respuestaIA({}));
+    const a = appNueva();
+    for (let i = 0; i < 4; i += 1) {
+      const res = await request(a).post('/api/assistant/search').set(auth()).send({ text: `consulta ${i}` });
+      expect(res.status).toBe(200);
+    }
+  });
+
+  test('el tope diario global frena el gasto aunque cambie el usuario', async () => {
+    process.env.ASSISTANT_DAILY_LIMIT = '2';
+    global.fetch.mockResolvedValue(respuestaIA({}));
+    expect((await buscar('uno')).status).toBe(200);
+    expect((await buscar('dos')).status).toBe(200);
+    const tercero = await buscar('tres');
+    expect(tercero.status).toBe(429);
+    expect(tercero.body.error).toMatch(/límite diario/);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('las peticiones inválidas no consumen el tope diario', async () => {
+    process.env.ASSISTANT_DAILY_LIMIT = '1';
+    global.fetch.mockResolvedValue(respuestaIA({}));
+    for (let i = 0; i < 4; i += 1) expect((await buscar('   ')).status).toBe(400);
+    expect((await buscar('una búsqueda real')).status).toBe(200);
   });
 });

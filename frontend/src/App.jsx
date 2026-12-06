@@ -33,7 +33,7 @@ function App() {
       <Route path="/register"          element={<Register />} />
       <Route path="/restaurants"       element={<RestaurantList />} />
       <Route path="/restaurants/:id"   element={<RestaurantDetail />} />
-      <Route path="/assistant"         element={<PrivateRoute><Assistant /></PrivateRoute>} />
+      <Route path="/assistant"         element={<Assistant />} />
       <Route path="/my-reservations"   element={<PrivateRoute><MyReservations /></PrivateRoute>} />
       <Route path="/owner/dashboard"   element={<OwnerRoute><OwnerDashboard /></OwnerRoute>} />
       <Route path="*"                  element={<Navigate to="/" />} />

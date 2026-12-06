@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import Navbar from '../components/Navbar'
+import { useAuth } from '../context/AuthContext'
 
 const PRICE_LABELS = { 1: '$', 2: '$$', 3: '$$$', 4: '$$$$' }
 const EJEMPLOS = [
@@ -26,6 +27,7 @@ export default function Assistant() {
   const [error, setError] = useState('')
   const [data, setData] = useState(null)
   const navigate = useNavigate()
+  const { user } = useAuth()
 
   const buscar = async (e, frase) => {
     e?.preventDefault()
@@ -51,7 +53,7 @@ export default function Assistant() {
       <div className="list-banner">
         <h1 className="list-banner-title">Asistente de reservas</h1>
         <p className="list-banner-subtitle">Cuéntame qué buscas y yo encuentro mesa</p>
-        <form onSubmit={buscar}>
+        {!user && <p className="list-banner-subtitle">Puedes buscar sin cuenta; para reservar necesitarás iniciar sesión.</p>}        <form onSubmit={buscar}>
           <input
             type="text" value={text} maxLength={300}
             onChange={e => setText(e.target.value)}

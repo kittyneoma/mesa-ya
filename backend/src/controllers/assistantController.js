@@ -3,6 +3,7 @@ const Reservation = require('../models/Reservation');
 const {
   AssistantError, extractFilters, matchesFilters, isOpen, addMinutes, MAX_TEXT_LENGTH,
 } = require('../services/assistantService');
+const { registrarUso } = require('../services/usageCap');
 
 const DURACION_MIN = 90; // duracion supuesta de una reserva
 const MAX_RESULTADOS = 5;
@@ -14,6 +15,10 @@ const search = async (req, res) => {
     if (!text) return res.status(400).json({ error: 'Escribe lo que buscas' });
     if (text.length > MAX_TEXT_LENGTH)
       return res.status(400).json({ error: `El mensaje es demasiado largo (máximo ${MAX_TEXT_LENGTH} caracteres)` });
+
+    // tope diario global / protege el costo de la ia aunque el asistente sea publico
+    if (!registrarUso())
+      return res.status(429).json({ error: 'El asistente alcanzó su límite diario. Intenta de nuevo mañana.' });
 
     // solo se envia el texto a la ia / nunca datos del usuario
     const filters = await extractFilters(text);
