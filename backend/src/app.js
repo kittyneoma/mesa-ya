@@ -16,11 +16,23 @@ if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PRO
 // encabezados de seguridad HTTP
 
 // CORS restringido: solo los origenes permitidos en la variable ALLOWED_ORIGINS
+// CORS restringido: solo permite los orígenes definidos en ALLOWED_ORIGINS
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173')
   .split(',')
-  .map((o) => o.trim());
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: (origin, cb) => (!origin || allowedOrigins.includes(origin) ? cb(null, true) : cb(new Error('Origen no permitido por CORS'))),
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    console.warn(`Origen bloqueado por CORS: ${origin}`);
+    return callback(new Error('Origen no permitido por CORS'));
+  },
+  methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
 // limita el tamano del cuerpo para evitar abusos
