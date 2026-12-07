@@ -1690,6 +1690,13 @@ img {
   }
 }
 
+/* boton ajustado al contenido */
+.btn-ai-search {
+    width: fit-content;
+    max-width: 100%;
+    white-space: nowrap;
+}
+
 /* responsive */
 @media (max-width: 1024px) {
     .hero-content { padding: 64px 24px; }

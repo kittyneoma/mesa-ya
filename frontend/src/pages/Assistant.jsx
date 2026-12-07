@@ -33,7 +33,10 @@ export default function Assistant() {
     e?.preventDefault()
     const consulta = (frase ?? text).trim()
     if (!consulta) return
-    setLoading(true); setError(''); setData(null)
+    setText('')
+    setLoading(true)
+    setError('')
+    setData(null)
     try {
       const res = await axios.post('/api/assistant/search', { text: consulta })
       setData(res.data)
@@ -60,8 +63,8 @@ export default function Assistant() {
             placeholder="Ej. mesa para 4 el sábado a las 2, comida mexicana"
             className="search-input"
           />
-          <button type="submit" className="btn-primary btn-mt" disabled={loading}>
-            {loading ? 'Buscando...' : 'Buscar con IA'}
+          <button type="submit" className="btn-primary btn-ai-search" disabled={loading}>
+            {loading ? 'Buscando...' : 'Buscar'}
           </button>
         </form>
       </div>
