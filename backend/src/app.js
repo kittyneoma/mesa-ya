@@ -72,6 +72,7 @@ app.use('/api/tables',       require('./routes/tableRoutes'));
 app.use('/api/menu',         require('./routes/menuRoutes'));
 app.use('/api/reservations', require('./routes/reservationRoutes'));
 app.use('/api/assistant',    require('./routes/assistantRoutes'));
+app.use('/api/push',         require('./routes/pushRoutes'));
 
 // manejo de rutas no encontradas
 app.use((req, res) => {

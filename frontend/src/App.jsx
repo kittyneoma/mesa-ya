@@ -8,6 +8,7 @@ import RestaurantDetail from './pages/RestaurantDetail'
 import MyReservations from './pages/MyReservations'
 import OwnerDashboard from './pages/OwnerDashboard'
 import Assistant from './pages/Assistant'
+import AssistantFab from './components/AssistantFab'
 
 // ruta protegida - redirige al login si no hay sesion
 const PrivateRoute = ({ children }) => {
@@ -27,6 +28,7 @@ const OwnerRoute = ({ children }) => {
 
 function App() {
   return (
+    <>
     <Routes>
       <Route path="/"                  element={<Home />} />
       <Route path="/login"             element={<Login />} />
@@ -38,6 +40,8 @@ function App() {
       <Route path="/owner/dashboard"   element={<OwnerRoute><OwnerDashboard /></OwnerRoute>} />
       <Route path="*"                  element={<Navigate to="/" />} />
     </Routes>
+    <AssistantFab />
+    </>
   )
 }
 

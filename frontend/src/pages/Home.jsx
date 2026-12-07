@@ -55,6 +55,20 @@ export default function Home() {
         </div>
       </section>
 
+      {/* asistente ia */}
+      <section className="section">
+        <div className="container" style={{ textAlign: 'center' }}>
+          <h2 className="section-title">Reserva hablando con el <span>asistente IA</span></h2>
+          <p className="section-subtitle">
+            Escribe algo como “mesa para 4 el sábado a las 2, comida mexicana” y encontramos restaurantes con mesa disponible.
+            No necesitas cuenta para probarlo.
+          </p>
+          <button className="btn-primary btn-lg" onClick={() => navigate('/assistant')}>
+            Probar el asistente
+          </button>
+        </div>
+      </section>
+
       {/* cta dueños */}
       <section className="cta-section">
         <div className="container">

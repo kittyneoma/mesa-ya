@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import PushToggle from './PushToggle'
 
 export default function Navbar() {
   const { user, logout } = useAuth()
@@ -22,6 +23,7 @@ export default function Navbar() {
               <Link to="/owner/dashboard" className="navbar-link">Mi Restaurante</Link>
             )}
             <Link to="/my-reservations" className="navbar-link">Mis Reservas</Link>
+            <PushToggle />
             <span className="navbar-link" style={{ color: '#f9f2e6', cursor: 'default' }}>Hola, {user.firstName}</span>
             <button onClick={() => { logout(); navigate('/') }}
               className="btn-secondary"

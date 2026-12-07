@@ -1,6 +1,7 @@
 const Reservation = require('../models/Reservation');
 const Restaurant = require('../models/Restaurant');
 const Table = require('../models/Table');
+const pushService = require('../services/pushService');
 
 const createReservation = async (req, res) => {
   try {
@@ -75,6 +76,8 @@ const createReservation = async (req, res) => {
     }
 
     const reservation = await Reservation.create({ userId: req.user.id, restaurantId, tableId: finalTableId, reservationDate, reservationTime, endTime, partySize, specialRequests });
+    // notificacion push (no espera ni puede romper la reserva)
+    pushService.notifyReservationCreated({ reservation, restaurant });
     res.status(201).json({ message: 'Reserva creada exitosamente', reservation });
   } catch (err) {
     console.error(err);
@@ -139,6 +142,7 @@ const updateStatus = async (req, res) => {
     if (!(await Restaurant.isOwner(reservation.restaurant_id, req.user.id)))
       return res.status(403).json({ error: 'No tienes permiso para modificar esta reserva' });
     const updated = await Reservation.updateStatus(req.params.id, status);
+    pushService.notifyStatusChanged({ reservation, status });
     res.json({ message: 'Estado actualizado', reservation: updated });
   } catch (err) {
     res.status(500).json({ error: 'Error al actualizar estado' });
@@ -156,6 +160,7 @@ const cancelReservation = async (req, res) => {
     if (!(await Reservation.canBeCancelled(req.params.id)))
       return res.status(400).json({ error: 'No se puede cancelar con menos de 2 horas de anticipación' });
     const cancelled = await Reservation.cancel(req.params.id);
+    pushService.notifyCancelledByUser({ reservation });
     res.json({ message: 'Reserva cancelada exitosamente', reservation: cancelled });
   } catch (err) {
     res.status(500).json({ error: 'Error al cancelar reserva' });
