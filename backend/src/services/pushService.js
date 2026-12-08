@@ -28,58 +28,66 @@ const endpointPermitido = (endpoint) => {
 // envia una notificacion a todos los dispositivos de un usuario; devuelve cuantas se enviaron
 const sendToUser = async (userId, payload) => {
   try {
-    if (!userId || !configurado()) return 0;
+    console.log('[PUSH] Destinatario:', userId);
+
+    if (!userId) {
+      console.log('[PUSH] No se proporcionó userId');
+      return 0;
+    }
+
+    if (!configurado()) {
+      console.error('[PUSH] Faltan variables VAPID');
+      return 0;
+    }
+
     const suscripciones = await PushSubscription.findByUserId(userId);
+
+    console.log('[PUSH] Suscripciones encontradas:', suscripciones.length);
+
+    if (!suscripciones.length) {
+      console.log('[PUSH] El usuario no tiene suscripciones');
+      return 0;
+    }
+
     let enviadas = 0;
+
     await Promise.all(suscripciones.map(async (s) => {
       try {
-        await webpush.sendNotification(
-          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        const resultado = await webpush.sendNotification(
+          {
+            endpoint: s.endpoint,
+            keys: {
+              p256dh: s.p256dh,
+              auth: s.auth,
+            },
+          },
           JSON.stringify(payload),
           { TTL: 3600 }
         );
-        enviadas += 1;
+
+        enviadas++;
+
+        console.log('[PUSH] Envío aceptado:', resultado.statusCode);
       } catch (err) {
-        // 404/410: el navegador ya no existe o cancelo la suscripcion
-        if (err.statusCode === 404 || err.statusCode === 410) await PushSubscription.deleteByEndpoint(s.endpoint);
-        else console.error('Error enviando notificacion push:', err.statusCode || err.message);
+        console.error('[PUSH] Error:', {
+          statusCode: err.statusCode,
+          body: err.body,
+          message: err.message,
+        });
+
+        if (err.statusCode === 404 || err.statusCode === 410) {
+          await PushSubscription.deleteByEndpoint(s.endpoint);
+          console.log('[PUSH] Suscripción eliminada por estar expirada');
+        }
       }
     }));
+
+    console.log('[PUSH] Total de envíos aceptados:', enviadas);
+
     return enviadas;
   } catch (err) {
-    console.error('Error en el servicio de notificaciones:', err.message);
+    console.error('[PUSH] Error general:', err.message);
     return 0;
-  }
-};
-
-const fecha = (d) => (typeof d === 'string' ? d : new Date(d).toISOString()).slice(0, 10);
-const hora = (t) => String(t).slice(0, 5);
-const detalle = (r) => `${r.party_size} persona${r.party_size > 1 ? 's' : ''} el ${fecha(r.reservation_date)} a las ${hora(r.reservation_time)}`;
-
-const nombreRestaurante = async (restaurant, id) => {
-  const r = restaurant || (await Restaurant.findById(id));
-  return r;
-};
-
-// una reserva nueva: avisa al cliente y al dueño del restaurante
-const notifyReservationCreated = async ({ reservation, restaurant }) => {
-  try {
-    if (!configurado()) return;
-    const r = await nombreRestaurante(restaurant, reservation.restaurant_id);
-    await Promise.all([
-      sendToUser(reservation.user_id, {
-        title: 'Reserva recibida',
-        body: `${r?.name || 'Tu restaurante'}: ${detalle(reservation)}. Está pendiente de confirmación.`,
-        url: '/my-reservations',
-      }),
-      sendToUser(r?.user_id, {
-        title: 'Nueva reserva',
-        body: `Reserva de ${detalle(reservation)}.`,
-        url: '/owner/dashboard',
-      }),
-    ]);
-  } catch (err) {
-    console.error('Error al notificar la reserva:', err.message);
   }
 };
 

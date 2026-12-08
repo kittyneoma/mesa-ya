@@ -82,7 +82,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="footer">© 2026 ReservaYa — Sistema de Reservas para Restaurantes</footer>
+      <footer className="footer">© 2026 MesaYa — Sistema de Reservas para Restaurantes</footer>
     </div>
   )
 }
