@@ -65,7 +65,7 @@ export default function RestaurantDetail() {
         restaurantId: parseInt(id), ...form, partySize: parseInt(form.partySize)
       })
       setMsg({ type: 'success', text: '¡Reserva creada exitosamente! Puedes verla en "Mis Reservas".' })
-      setForm({ reservationDate: '', reservationTime: '', partySize: 2, specialRequests: '' })
+      setForm({ reservationDate: '', reservationTime: '', endTime: '', partySize: 2, specialRequests: '' })
     } catch (err) {
       setMsg({ type: 'error', text: err.response?.data?.error || 'Error al crear la reserva' })
     } finally {
@@ -160,20 +160,20 @@ export default function RestaurantDetail() {
             <form onSubmit={handleReserve}>
               <div className="form-group">
                 <label className="form-label">Fecha</label>
-                <input type="date" value={form.reservationDate}
+                <input type="date" value={form.reservationDate ?? ''}
                   min={new Date().toISOString().split('T')[0]}
                   onChange={e => {setForm({ ...form, reservationDate: e.target.value }); setAvailability(null) }}
                   className="input-field" required />
               </div>
               <div className="form-group">
                 <label className="form-label">Hora</label>
-                <input type="time" value={form.reservationTime}
+                <input type="time" value={form.reservationTime ?? ''}
                   onChange={e => setForm({ ...form, reservationTime: e.target.value })}
                   className="input-field" required />
               </div>
               <div className="form-group">
                 <label className="form-label">Hora de fin</label>
-                <input type="time" value={form.endTime}
+                <input type="time" value={form.endTime ?? ''}
                     onChange={e => { setForm({ ...form, endTime: e.target.value }); setAvailability(null) }}
                     className="input-field" required />
               </div>
@@ -210,7 +210,7 @@ export default function RestaurantDetail() {
 
               <div className="form-group">
                 <label className="form-label">Solicitudes especiales</label>
-                <textarea value={form.specialRequests}
+                <textarea value={form.specialRequests ?? ''}
                   onChange={e => setForm({ ...form, specialRequests: e.target.value })}
                   className="input-field textarea-sm"
                   placeholder="Cumpleaños, alergias, preferencia de mesa..." />
