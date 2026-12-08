@@ -1,34 +1,89 @@
-// service worker de MesaYa / recibe las notificaciones push y las muestra aunque la pagina este cerrada
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+// Service Worker de MesaYa
+// Recibe notificaciones Push y muestra información de diagnóstico.
 
-self.addEventListener('push', (event) => {
-  let datos = {};
-  try {
-    datos = event.data ? event.data.json() : {};
-  } catch (err) {
-    datos = { title: 'MesaYa', body: event.data ? event.data.text() : '' };
-  }
-  event.waitUntil(
-    self.registration.showNotification(datos.title || 'MesaYa', {
-      body: datos.body || '',
-      data: { url: datos.url || '/' },
-    })
-  );
+self.addEventListener('install', (event) => {
+  console.log('[SW] Instalando Service Worker');
+  event.waitUntil(self.skipWaiting());
 });
 
-// al tocar la notificacion se abre (o se enfoca) la pagina indicada
+self.addEventListener('activate', (event) => {
+  console.log('[SW] Service Worker activado');
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('push', (event) => {
+  console.log('[SW] ¡Evento PUSH recibido!');
+
+  event.waitUntil((async () => {
+    let datos = {};
+
+    try {
+      const contenido = event.data ? event.data.text() : '';
+      console.log('[SW] Payload recibido:', contenido);
+
+      try {
+        datos = contenido ? JSON.parse(contenido) : {};
+      } catch {
+        datos = {
+          title: 'MesaYa',
+          body: contenido
+        };
+      }
+
+      const titulo = datos.title || 'MesaYa';
+
+      await self.registration.showNotification(titulo, {
+        body: datos.body || 'Tienes una actualización de tu reserva.',
+        icon: '/favicon.ico',
+        badge: '/favicon.ico',
+        tag: datos.tag || 'mesaya-push',
+        data: {
+          url: datos.url || '/'
+        },
+        requireInteraction: true
+      });
+
+      console.log('[SW] Notificación mostrada:', titulo);
+
+      const ventanas = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true
+      });
+
+      ventanas.forEach((ventana) => {
+        ventana.postMessage({
+          tipo: 'PUSH_RECIBIDO',
+          payload: datos
+        });
+      });
+
+    } catch (error) {
+      console.error('[SW] Error procesando PUSH:', error);
+
+      await self.registration.showNotification('MesaYa', {
+        body: 'Recibiste una notificación, pero ocurrió un error al procesarla.'
+      });
+    }
+  })());
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+
   const url = (event.notification.data && event.notification.data.url) || '/';
+
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
+    self.clients.matchAll({
+      type: 'window',
+      includeUncontrolled: true
+    }).then((ventanas) => {
       for (const ventana of ventanas) {
         if ('focus' in ventana) {
           if ('navigate' in ventana) ventana.navigate(url);
           return ventana.focus();
         }
       }
+
       return self.clients.openWindow(url);
     })
   );
